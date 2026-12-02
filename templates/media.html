@@ -44,6 +44,9 @@
     </script>
     {% endif %}
     <script>
+      window.random_media = "{{ url_for('show_media', idx='random') | safe}}";
+    </script>
+    <script>
         document.addEventListener('DOMContentLoaded', (event) => {
             console.log('DOM fully loaded and parsed');
             document.getElementById('nextLink').href = window.next_media;

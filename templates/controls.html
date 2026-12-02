@@ -44,6 +44,15 @@
               onclick="handleSetAssetBoolean(this, 'bookmark')">Bookmark</input>
             </label>
           </td>
+          {% if search_mode %}
+            <td>
+              <label>
+                <input type="checkbox" id="not_favorite" name="not_favorite"
+                {% if not_favorite %} checked {% endif %}
+                >Not favorite</input>
+              </label>
+          </td>
+          {% endif %}
         </tr>
       </table>
   </div>

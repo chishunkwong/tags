@@ -141,6 +141,7 @@ def list_media():
                            should_delete=("bool_" + "should_delete") in query,
                            tagged="tagged" in query,
                            untagged="untagged" in query,
+                           not_favorite="not_favorite" in query,
                            ors=[int(x) for x in ors],
                            not_ors=[int(x) for x in not_ors],
                            nots=[int(x) for x in nots],
@@ -269,7 +270,7 @@ def handle_clear():
 def handle_search():
     root_dir, root_dir_1 = get_root_dirs()
     session.pop('filtered_media', None)
-    print("Search data:", request.form)
+    #print("Search data:", request.form)
     query = request.form
     if query["action"] == "Clear":
         return handle_clear()
@@ -281,11 +282,15 @@ def handle_search():
     not_tag_filters = {}
     ors = set()
     not_ors = set()
-    tagged, untagged = parse_query(query, set(), set(), ors, set(), set(), not_ors, tag_filters, not_tag_filters, bool_filters)
+    tagged, untagged, not_favorite = parse_query(query, set(), set(), ors, set(), set(), \
+                                                 not_ors, tag_filters, not_tag_filters, bool_filters)
     starts_with = Asset.path.startswith(root_dir)
     if root_dir_1:
         starts_with = db.or_(starts_with, Asset.path.startswith(root_dir_1))
     stmt = db.select(Asset).filter_by(**bool_filters).filter(starts_with)
+    if not_favorite:
+        # We don't guard against both Favorite and Not favorite are set to True
+        stmt = stmt.where(Asset.favorite.is_not(True))
     if tagged or untagged:
         # For untagged, we look for all tagged ones and then when later we filter out the ones that are tagged,
         # instead of getting the ones that are not tagged, because some media may not be in the DB at all yet
@@ -315,7 +320,7 @@ def build_statement(stmt, is_not, tag_filters):
                     stmt = stmt.where(this_stmt)
         else:
             # note that we don't even care what the tag group id (the key) is
-            print("key", key)
+            #print("key", key)
             if is_not:
                 stmt = stmt.where(not_(Asset.tags.any(Tag.id.in_(value))))
             else:
@@ -325,6 +330,7 @@ def build_statement(stmt, is_not, tag_filters):
 def parse_query(query, tag_ids, not_tag_ids, ors, add_nots, nots, not_ors, tag_filters, not_tag_filters, bool_filters):
     tagged = False
     untagged = False
+    not_favorite = False
     # untagged trumps everything, if tagged is set, we continue to look at the individual tag filters,
     # although it means the tagged designation is pointless
     # First though, we find the OR tag groups, if any
@@ -344,13 +350,15 @@ def parse_query(query, tag_ids, not_tag_ids, ors, add_nots, nots, not_ors, tag_f
         elif key.startswith("tg_add_not_"):
             add_nots.add(key[len("tg_add_not_"):])
     for key, value in query.items():
-        print(key, "=", value)
+        #print(key, "=", value)
         #TODO: use constants
         if not untagged:
             if key.startswith("bool_"):
                 bool_filters[key[len("bool_"):]] = True
             elif key == 'tagged':
                 tagged = True
+            elif key == 'not_favorite':
+                not_favorite = True
             else:
                 parse_query_add_filters(False, query, key, set(), ors, tag_filters, tag_ids)
                 parse_query_add_filters(True, query, key, nots, not_ors, not_tag_filters, not_tag_ids)
@@ -358,7 +366,7 @@ def parse_query(query, tag_ids, not_tag_ids, ors, add_nots, nots, not_ors, tag_f
             untagged = True
             # break because once untagged is found to be set, we don't need to filter anything anymore
             break
-    return tagged, untagged
+    return tagged, untagged, not_favorite
 
 def parse_query_add_filters(is_not, query, key, nots, ors, tag_filters, tag_ids):
     if 'and' not in tag_filters:

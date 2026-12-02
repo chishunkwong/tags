@@ -9,6 +9,9 @@ document.addEventListener('keydown', (event) => {
     else if ((keyValue === 'ArrowRight' || keyValue === 'N' || keyValue === 'n') && window.next_media) {
       window.location = window.next_media;
     }
+    else if ((keyValue === 'R' || keyValue === 'r') && window.random_media) {
+      window.location.href = window.random_media;
+    }
     else if ((keyValue === 'Delete' || keyValue === 'Backspace') && window.delete_url) {
       window.location.href = window.delete_url;
     }

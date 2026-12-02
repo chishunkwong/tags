@@ -8,6 +8,7 @@ class Tag(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     tag_group_id: Mapped[int] = mapped_column(ForeignKey("tag_group.id"))
     name: Mapped[str]
+    starred: Mapped[bool] = mapped_column(default=False, nullable=True)
 
     tag_group = relationship("TagGroup", back_populates="tags")
 
