@@ -11,6 +11,8 @@ class Asset(Base):
     path: Mapped[str] = mapped_column(index=True, unique=True)
     favorite: Mapped[bool] = mapped_column(index=True, nullable=True)
     bookmark: Mapped[bool] = mapped_column(index=True, nullable=True)
+    size: Mapped[int] = mapped_column(nullable=True)
+    duration: Mapped[int] = mapped_column(nullable=True)
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

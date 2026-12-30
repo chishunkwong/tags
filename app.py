@@ -1,6 +1,7 @@
 import os
 import shutil
 import time
+import click
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from random import randint
@@ -150,6 +151,8 @@ def list_media():
                            not_tag_ids={int(tag_id) for tag_id in not_tag_ids},
                            total=len(filtered_media),
                            copy_max=copy_max,
+                           min_size=query['min_size'] if 'min_size' in query else '',
+                           max_size=query['max_size'] if 'max_size' in query else '',
                            )
 
 def get_filtered_media():
@@ -201,6 +204,8 @@ def filter_by_searched():
             [rel_path for rel_path in all_available_media \
                 if not (((root_dir + rel_path) in filtered_paths) or ((root_dir_1 + rel_path) in filtered_paths))]
     else:
+        # TODO: when we can sort by duration or size
+        # if query has a sort specified, use that, otherwise use the default order of all available media
         session['filtered_media'] = \
             [rel_path for rel_path in all_available_media \
                 if ((root_dir + rel_path) in filtered_paths) or ((root_dir_1 + rel_path) in filtered_paths)]
@@ -270,7 +275,7 @@ def handle_clear():
 def handle_search():
     root_dir, root_dir_1 = get_root_dirs()
     session.pop('filtered_media', None)
-    #print("Search data:", request.form)
+    print("Search data:", request.form)
     query = request.form
     if query["action"] == "Clear":
         return handle_clear()
@@ -288,6 +293,10 @@ def handle_search():
     if root_dir_1:
         starts_with = db.or_(starts_with, Asset.path.startswith(root_dir_1))
     stmt = db.select(Asset).filter_by(**bool_filters).filter(starts_with)
+    if query["min_size"]:
+        stmt = stmt.where(Asset.size >= int(query["min_size"]) * 1024)
+    if query["max_size"]:
+        stmt = stmt.where(Asset.size <= int(query["max_size"]) * 1024)
     if not_favorite:
         # We don't guard against both Favorite and Not favorite are set to True
         stmt = stmt.where(Asset.favorite.is_not(True))
@@ -759,6 +768,32 @@ def handle_undo_delete():
 def get_trash_dir():
     trash_dir = os.getenv(get_category() + "_TRASH_DIR")
     return trash_dir if trash_dir else base_trash_dir
+
+@app.cli.command("populate-asset-size")
+@click.argument("ext")
+def populate_asset_size(ext):
+    if not ext:
+        print(f"Null extension")
+        return
+    ends_with = Asset.path.endswith(ext)
+    stmt = db.select(Asset).where(Asset.size.is_(None))
+    #starts_with = Asset.path.startswith("/root/dir")
+    #stmt = stmt.filter(starts_with)
+    stmt = stmt.filter(ends_with)
+    stmt = stmt.limit(500)
+    assets = db.session.scalars(stmt)
+    updated = False
+    for asset in assets:
+        try:
+            size = int(os.path.getsize(asset.path) / 1024)
+            #print(f"Asset {asset.path} has size {size} KB")
+            asset.size = size
+            db.session.add(asset)
+            updated = True
+        except FileNotFoundError:
+            print(f"Asset {asset.path} not found")
+        if updated:
+            db.session.commit()
 
 if __name__ == '__main__':
     socketio.run(app, debug=True)

@@ -193,3 +193,8 @@ input[type="checkbox"], .inline-label {
 .tags-scroll-box-10 {
   height: 200px;
 }
+
+.size-field {
+  margin-top: 8px;
+  margin-left: 5px;
+}

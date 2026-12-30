@@ -70,6 +70,16 @@
   </div>
   {% if search_mode %}
     <div class="side-by-side">
+      <div class="side-by-side, size-field">
+        <label for="min_size">Size(MB) min</label>
+        <input type="text" id="min_size" name="min_size" type="number" size="5" value="{{ min_size }}"/>
+      </div>
+      <div class="side-by-side, size-field">
+        <label for="max_size">max</label>
+        <input type="text" id="max_size" name="max_size" type="number" size="5" value="{{ max_size }}"/>
+      </div>
+    </div>
+    <div class="side-by-side">
       <div class="search-button">
         <input type="submit" name="action" value="Search">
       </div>
