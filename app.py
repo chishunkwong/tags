@@ -314,22 +314,16 @@ def handle_search():
 def build_statement(stmt, is_not, tag_filters):
     for key, value in tag_filters.items():
         if key == 'and':
-            is_first = True
-            this_stmt = None
+            #print(f"is_not={is_not} AND tag ID {value}")
             for tag_id in value:
-                if is_first:
-                    this_stmt = Asset.tags.any(Tag.id == tag_id)
-                    is_first = False
-                else:
-                    this_stmt = this_stmt.where(Asset.tags.any(Tag.id == tag_id))
-            if this_stmt is not None:
+                this_stmt = Asset.tags.any(Tag.id == tag_id)
                 if is_not:
                     stmt = stmt.where(not_(this_stmt))
                 else:
                     stmt = stmt.where(this_stmt)
         else:
             # note that we don't even care what the tag group id (the key) is
-            #print("key", key)
+            #print(f"is_not={is_not} OR tag group ID {key}, tag ID {value}")
             if is_not:
                 stmt = stmt.where(not_(Asset.tags.any(Tag.id.in_(value))))
             else:
